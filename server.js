@@ -10,8 +10,11 @@ const server = http.createServer(app);
 const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const rooms = new Map();
-const openai = process.env.OPENAI_API_KEY
-  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+const grok = process.env.XAI_API_KEY
+  ? new OpenAI({
+      apiKey: process.env.XAI_API_KEY,
+      baseURL: "https://api.x.ai/v1"
+    })
   : null;
 
 app.use(express.static("public"));
@@ -127,14 +130,14 @@ function revealQuestion(room) {
 }
 
 async function generateQuestions(topic, count) {
-  if (!openai) throw new Error("На сервере не задан OPENAI_API_KEY. Добавьте ключ в файл .env.");
+  if (!grok) throw new Error("На сервере не задан XAI_API_KEY. Добавьте ключ в переменные окружения.");
   const prompt = `Создай ${count} качественных вопросов для дружеской викторины на тему: "${topic}".
 Требования: вопросы должны быть интересными, не банальными и достаточно сложными; ровно 4 правдоподобных варианта ответа; только один верный ответ; избегай двусмысленностей.
 Верни только JSON в формате:
 {"questions":[{"text":"Вопрос","options":["A","B","C","D"],"correctIndex":0,"explanation":"Краткое объяснение"}]}
 correctIndex — индекс верного варианта от 0 до 3. Язык — русский.`;
-  const completion = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
+  const completion = await grok.chat.completions.create({
+    model: "grok-4.7",
     temperature: 0.85,
     response_format: { type: "json_object" },
     messages: [
